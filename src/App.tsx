@@ -1,3 +1,4 @@
+import { SystemSummary } from "./components/system-summary";
 import { AppSidebar } from "./components/app-sidebar";
 import { SiteHeader } from "./components/site-header";
 import { SectionCards } from "./components/section-cards";
@@ -401,7 +402,22 @@ export default function App() {
           {section === "Обзор" && (
             <>
               <SectionCards scan={scan} />
-              {scan && <ChartAreaInteractive />}
+              <div className="grid items-stretch gap-6 @4xl/main:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
+                <SystemSummary
+                  scan={scan}
+                  onOpen={() => navigate("Обнаруженные ЭБУ")}
+                />
+                {scan ? (
+                  <ChartAreaInteractive />
+                ) : (
+                  <Panel title="Обороты двигателя">
+                    <Empty
+                      title="Нет результатов"
+                      detail="Запустите демо-скан для просмотра графика."
+                    />
+                  </Panel>
+                )}
+              </div>
               <Card>
                 <CardContent className="flex flex-wrap items-center justify-between gap-6">
                   <div className="flex items-center gap-5">
@@ -432,53 +448,6 @@ export default function App() {
                   </Button>
                 </CardContent>
               </Card>
-              <div>
-                <Panel
-                  title="Состояние систем"
-                  description="Результаты проверки, без оценки здоровья"
-                >
-                  {scan ? (
-                    <>
-                      <div className="flex items-center gap-6 py-6">
-                        <div
-                          className="relative size-28 shrink-0 rounded-full"
-                          style={{
-                            background:
-                              "conic-gradient(var(--chart-2) 0% 25%, var(--muted) 25% 100%)",
-                          }}
-                        >
-                          <div className="absolute inset-3 flex flex-col items-center justify-center rounded-full bg-card">
-                            <span className="text-3xl">1</span>
-                            <span className="text-xs text-muted-foreground">
-                              из 4 блоков
-                            </span>
-                          </div>
-                        </div>
-                        <div>
-                          <p className="font-medium text-destructive">
-                            Есть неисправности
-                          </p>
-                          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                            1 блок проверен
-                            <br />3 блока не проверены
-                          </p>
-                        </div>
-                      </div>
-                      <Separator />
-                      <div className="mt-5 flex flex-wrap gap-3">
-                        <Badge variant="secondary">Без ошибок: 0</Badge>
-                        <Badge variant="destructive">С ошибками: 1</Badge>
-                        <Badge variant="outline">Не проверено: 3</Badge>
-                      </div>
-                    </>
-                  ) : (
-                    <Empty
-                      title="Нет результатов"
-                      detail="Проверка систем ещё не выполнялась."
-                    />
-                  )}
-                </Panel>
-              </div>
               <Panel
                 title="Системы автомобиля"
                 description="Совместимость с реальным автомобилем не подтверждена"

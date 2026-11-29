@@ -31,7 +31,7 @@ export function ChartAreaInteractive() {
   const gradient = useId().replace(/:/g, "");
   const data = samples.filter((p) => p.seconds >= 30 - Number(range));
   return (
-    <Card className="@container/chart">
+    <Card className="@container/chart h-full min-w-0">
       <CardHeader className="gap-3">
         <CardTitle>Обороты двигателя</CardTitle>
         <CardDescription>
