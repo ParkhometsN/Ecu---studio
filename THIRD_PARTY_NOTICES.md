@@ -29,3 +29,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Логотип Nissan
+
+`src/assets/brands/nissan.svg` — логотип с [официального сайта Nissan USA](https://www.nissanusa.com/content/dam/Nissan/us/Navigation/sitesimp/nissan-logo-white.svg), используется для обозначения марки в профиле автомобиля. Права на товарный знак принадлежат Nissan. Он не распространяется под MIT-лицензией UI и не означает связи проекта с производителем.

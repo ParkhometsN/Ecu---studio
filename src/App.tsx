@@ -1,3 +1,6 @@
+import { MileageDocumentation } from "./components/mileage-documentation";
+import { BrandLogo } from "./components/brand-logo";
+import { ClearDemoHistory } from "./components/clear-demo-history";
 import { SystemSummary } from "./components/system-summary";
 import { AppSidebar } from "./components/app-sidebar";
 import { SiteHeader } from "./components/site-header";
@@ -7,13 +10,10 @@ import { SidebarProvider, SidebarInset } from "./components/ui/sidebar";
 import type { CSSProperties } from "react";
 import { useState, type ReactNode } from "react";
 import {
-  Activity,
   AlertCircle,
   ArrowDownToLine,
   ArrowRight,
-  BatteryCharging,
   Bot,
-  CarFront,
   Cpu,
   Gauge,
   History,
@@ -21,9 +21,7 @@ import {
   Plug,
   ScanLine,
   Search,
-  Settings,
   Wrench,
-  BookOpen,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import {
@@ -55,11 +53,11 @@ import {
 import {
   FaultWorkflows,
   EcuWorkspace,
-  MileageDocumentation,
-  Learning,
   Logbook,
 } from "./components/diagnostic-workflows";
 import type { VehicleReading } from "./lib/vehicle";
+
+const NissanMark = () => <BrandLogo name="Nissan" className="size-4" />;
 
 const groups = [
   {
@@ -74,13 +72,12 @@ const groups = [
     items: [
       { title: "Обнаруженные ЭБУ", icon: Cpu },
       { title: "Ошибки DTC", icon: AlertCircle },
-      { title: "Поток данных", icon: Activity },
     ],
   },
   {
     name: "Автомобиль",
     items: [
-      { title: "Конфигурация", icon: CarFront },
+      { title: "Конфигурация", icon: NissanMark },
       { title: "Сервисные операции", icon: Wrench },
       { title: "Пробег", icon: Gauge },
     ],
@@ -91,8 +88,6 @@ const groups = [
       { title: "История диагностики", icon: History },
       { title: "AI ассистент", icon: Bot },
       { title: "Отчёты", icon: ArrowDownToLine },
-      { title: "Обучение", icon: BookOpen },
-      { title: "Настройки", icon: Settings },
     ],
   },
 ];
@@ -109,7 +104,6 @@ const descriptions: Partial<Record<Section, string>> = {
   "Обнаруженные ЭБУ":
     "Ответившие системы и доступность диагностических блоков.",
   "Ошибки DTC": "Коды неисправностей последнего сохранённого сеанса.",
-  "Поток данных": "Параметры двигателя и источники показаний.",
   "История диагностики": "Сохранённые сеансы на этом устройстве.",
   Отчёты: "Экспорт результатов диагностики.",
   Пробег: "Текущее показание и подтверждённое значение.",
@@ -147,45 +141,6 @@ function Empty({ title, detail }: { title: string; detail: string }) {
         {detail}
       </p>
     </div>
-  );
-}
-function Metric({
-  label,
-  value,
-  unit,
-  note,
-  icon: Icon,
-  danger = false,
-}: {
-  label: string;
-  value: string;
-  unit?: string;
-  note: string;
-  icon: typeof Activity;
-  danger?: boolean;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2 text-muted-foreground">
-          <CardDescription>{label}</CardDescription>
-          <Icon className="size-4" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span
-            className={`text-2xl font-medium tracking-tight tabular-nums ${danger ? "text-destructive" : ""}`}
-          >
-            {value}
-          </span>
-          <span className="text-sm text-muted-foreground">{unit}</span>
-        </div>
-      </CardContent>
-      <CardFooter>
-        <p className="text-xs leading-relaxed text-muted-foreground">{note}</p>
-      </CardFooter>
-    </Card>
   );
 }
 function EcuList({ scan }: { scan: ScanData | null }) {
@@ -352,19 +307,7 @@ export default function App() {
         busy={busy}
       />
       <SidebarInset className="min-w-0 border border-border">
-        <SiteHeader
-          title={section}
-          action={
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate("Обучение")}
-            >
-              <BookOpen />
-              Обучение
-            </Button>
-          }
-        />
+        <SiteHeader title={section} />
         <div className="@container/main mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 lg:px-6">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
@@ -379,7 +322,9 @@ export default function App() {
                   "Диагностическое рабочее пространство автомобиля."}
               </p>
             </div>
-            {scanAction}
+            {section !== "Пробег" &&
+              section !== "История диагностики" &&
+              scanAction}
           </div>
           {error && (
             <Alert variant="destructive">
@@ -422,7 +367,7 @@ export default function App() {
                 <CardContent className="flex flex-wrap items-center justify-between gap-6">
                   <div className="flex items-center gap-5">
                     <div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
-                      <CarFront className="size-9 text-muted-foreground" />
+                      <BrandLogo name="Nissan" className="h-10 w-14" />
                     </div>
                     <div>
                       <div className="flex items-center gap-3">
@@ -431,6 +376,11 @@ export default function App() {
                       </div>
                       <p className="mt-2 text-sm text-muted-foreground">
                         2018 · K4M 1.6 · Российская версия
+                        {scan && (
+                          <span className="mt-2 block">
+                            Температура ОЖ: {scan.coolant} °C · DEMO
+                          </span>
+                        )}
                       </p>
                       <p className="mt-3 text-xs text-muted-foreground">
                         {scan
@@ -522,13 +472,6 @@ export default function App() {
                     <Plug />
                     Перейти к подключению автомобиля
                   </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => navigate("Обучение")}
-                  >
-                    <BookOpen />
-                    Как пользоваться
-                  </Button>
                 </div>
               </div>
             </Panel>
@@ -543,35 +486,11 @@ export default function App() {
           {section === "Ошибки DTC" && (
             <FaultWorkflows scan={scan} onChange={updateDemo} />
           )}
-          {section === "Поток данных" && (
-            <div className="grid gap-5 md:grid-cols-3">
-              <Metric
-                icon={Activity}
-                label="Обороты двигателя"
-                value={scan ? String(scan.rpm) : "—"}
-                unit="об/мин"
-                note="Demo Mode · снимок параметра"
-              />
-              <Metric
-                icon={BatteryCharging}
-                label="Напряжение"
-                value={scan ? String(scan.voltage) : "—"}
-                unit="В"
-                note="Demo Mode · снимок параметра"
-              />
-              <Metric
-                icon={Gauge}
-                label="Температура ОЖ"
-                value={scan ? String(scan.coolant) : "—"}
-                unit="°C"
-                note="Demo Mode · снимок параметра"
-              />
-            </div>
-          )}
           {section === "Конфигурация" && (
             <Panel
               title="Профиль Nissan Almera G15"
               description="nissan/almera-g15/2018/k4m"
+              action={<BrandLogo name="Nissan" className="h-12 w-20" />}
             >
               <dl className="grid gap-6 md:grid-cols-3">
                 {[
@@ -651,6 +570,15 @@ export default function App() {
                   detail="Здесь сохраняются выполненные демо-сканы."
                 />
               )}
+              <ClearDemoHistory
+                count={scans.filter((s) => s.demo === true).length}
+                onCleared={() => {
+                  setScans(getScans());
+                  setEvents(getEvents());
+                  setScan(null);
+                  setQuery("");
+                }}
+              />
             </Panel>
           )}
           {section === "AI ассистент" && (
@@ -701,30 +629,8 @@ export default function App() {
               <Logbook />
             </>
           )}
-          {section === "Обучение" && <Learning onNavigate={navigate} />}
-          {section === "Настройки" && (
-            <Panel
-              title="Настройки приложения"
-              description="Локальная версия ECU Studio"
-            >
-              <div className="divide-y divide-border">
-                {[
-                  ["Оформление", "Rhea · Neutral · Blue"],
-                  ["Шрифт", "Inter"],
-                  ["Режим", "Только чтение"],
-                  ["Хранилище", "На этом устройстве"],
-                  ["Сборка", "0.3.0 · dashboard-01"],
-                ].map(([a, b]) => (
-                  <div key={a} className="flex justify-between gap-5 py-4">
-                    <span className="text-muted-foreground">{a}</span>
-                    <span>{b}</span>
-                  </div>
-                ))}
-              </div>
-            </Panel>
-          )}
           <footer className="flex flex-wrap justify-between gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
-            <span>ECU Studio · 0.3.0</span>
+            <span>ECU Studio · 0.3.1</span>
             <span>
               Данные локальны · совместимость с автомобилем не проверена
             </span>

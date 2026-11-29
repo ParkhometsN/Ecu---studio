@@ -1,4 +1,5 @@
-import { Activity, CarFront, LogOut, Shield, ScanLine } from "lucide-react";
+import { BrandLogo } from "./brand-logo";
+import { Activity, LogOut, Shield, ScanLine } from "lucide-react";
 import { NavMain, type NavigationGroup } from "@/components/nav-main";
 import {
   Sidebar,
@@ -35,16 +36,12 @@ export function AppSidebar({
       <SidebarHeader className="gap-4 pt-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              tooltip="ECU Studio"
-              onClick={() => onNavigate(groups[0].items[0].title)}
-            >
-              <Activity className="size-6! text-sidebar-primary" />
-              <span className="text-lg font-semibold tracking-tight">
+            <div className="flex h-12 items-center gap-3 overflow-hidden px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+              <Activity className="size-6 shrink-0 text-sidebar-primary" />
+              <span className="whitespace-nowrap text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
                 ECU Studio
               </span>
-            </SidebarMenuButton>
+            </div>
           </SidebarMenuItem>
         </SidebarMenu>
         <SidebarMenu>
@@ -67,7 +64,7 @@ export function AppSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
         <div className="flex items-center gap-3 px-2 py-1 group-data-[collapsible=icon]:hidden">
-          <CarFront className="size-5 shrink-0 text-muted-foreground" />
+          <BrandLogo name={vehicle} className="h-8 w-11" />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{vehicle}</p>
             <p className="mt-1 text-xs text-muted-foreground">

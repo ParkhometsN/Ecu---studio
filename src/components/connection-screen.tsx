@@ -1,17 +1,11 @@
+import { BrandLogo } from "./brand-logo";
 import { AppSidebar } from "./app-sidebar";
 import { SiteHeader } from "./site-header";
 import { SidebarProvider, SidebarInset } from "./ui/sidebar";
 import { Checkbox } from "./ui/checkbox";
 import { useEffect, useState, type CSSProperties } from "react";
 import { EcuReadout } from "./ecu-readout";
-import {
-  CarFront,
-  Cpu,
-  Plug,
-  RefreshCw,
-  ScanLine,
-  AlertCircle,
-} from "lucide-react";
+import { Cpu, Plug, RefreshCw, ScanLine, AlertCircle } from "lucide-react";
 import { Button } from "./ui/button";
 import {
   Card,
@@ -345,7 +339,15 @@ export function VehicleWorkspace({
           {
             name: "Диагностика",
             items: [
-              { title: "Автомобиль", icon: <CarFront /> },
+              {
+                title: "Автомобиль",
+                icon: (
+                  <BrandLogo
+                    name={profile?.name ?? "Автомобиль"}
+                    className="size-4"
+                  />
+                ),
+              },
               { title: "Ответившие ЭБУ", icon: <Cpu /> },
               { title: "Параметры и коды", icon: <ScanLine /> },
             ],
@@ -384,7 +386,10 @@ export function VehicleWorkspace({
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Идентификация автомобиля</CardTitle>
+              <div className="flex items-center justify-between gap-4">
+                <CardTitle>Идентификация автомобиля</CardTitle>
+                <BrandLogo name={profile?.name ?? "Автомобиль"} />
+              </div>
               <CardDescription>
                 Результат последней проверки, не постоянный мониторинг
                 соединения
@@ -479,7 +484,7 @@ export function VehicleWorkspace({
               </CardContent>
               <CardFooter>
                 <Button onClick={save}>
-                  <CarFront />
+                  <BrandLogo name={name || "Автомобиль"} className="size-4" />
                   Подтвердить и запомнить
                 </Button>
               </CardFooter>
@@ -544,7 +549,7 @@ export function VehicleWorkspace({
             </AlertDescription>
           </Alert>
           <p className="text-xs text-muted-foreground">
-            ECU Studio · 0.3.0 · реальные данные не смешиваются с демо
+            ECU Studio · 0.3.1 · реальные данные не смешиваются с демо
           </p>
         </div>
       </SidebarInset>

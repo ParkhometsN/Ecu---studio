@@ -106,3 +106,22 @@ export function logAction(title: string, detail: string) {
     JSON.stringify([event, ...getEvents()].slice(0, 250)),
   );
 }
+
+/** Removes only explicitly synthetic scans/events. Other records and profiles are untouched. */
+export function clearDemoHistory() {
+  const previousScans = localStorage.getItem(SCANS);
+  const previousEvents = localStorage.getItem(EVENTS);
+  const scans = getScans().filter((scan) => scan.demo !== true);
+  const events = getEvents().filter((event) => event.source !== "demo");
+  try {
+    localStorage.setItem(SCANS, JSON.stringify(scans));
+    localStorage.setItem(EVENTS, JSON.stringify(events));
+  } catch (error) {
+    // Restore the first key if the second write failed (for example, quota errors).
+    if (previousScans === null) localStorage.removeItem(SCANS);
+    else localStorage.setItem(SCANS, previousScans);
+    if (previousEvents === null) localStorage.removeItem(EVENTS);
+    else localStorage.setItem(EVENTS, previousEvents);
+    throw error;
+  }
+}

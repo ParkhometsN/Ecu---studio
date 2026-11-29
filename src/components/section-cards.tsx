@@ -20,7 +20,7 @@ export function SectionCards({ scan }: { scan: ScanData | null }) {
         : "—",
       unit: scan ? `из ${scan.ecus.length}` : "",
       icon: Cpu,
-      status: "Подтверждён ответ ECM",
+      status: scan ? "Подтверждён ответ ECM" : "Нет результатов сканирования",
       note: "Остальные блоки не проверены",
     },
     {
@@ -28,7 +28,11 @@ export function SectionCards({ scan }: { scan: ScanData | null }) {
       value: scan ? String(active) : "—",
       unit: "активных",
       icon: AlertCircle,
-      status: active ? "Требуется диагностика" : "Активных кодов нет",
+      status: !scan
+        ? "Нет результатов сканирования"
+        : active
+          ? "Требуется диагностика"
+          : "Активных кодов нет",
       note: "Сброс кода не устраняет причину",
       danger: active > 0,
     },
