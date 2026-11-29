@@ -1,0 +1,13 @@
+{
+  "id": "nissan/almera-g15/2018/k4m",
+  "make": "Nissan",
+  "model": "Almera G15",
+  "generation": "G15",
+  "years": [2018],
+  "engine": {"code": "K4M", "displacementLiters": 1.6, "fuel": "Бензин"},
+  "market": "ru",
+  "protocols": ["ISO 15765-4 CAN (требует проверки на автомобиле)"],
+  "support": {"genericObd2ReadOnly": "planned", "manufacturerEcuDiscovery": "unverified", "srs": "unverified", "abs": "unverified", "serviceProcedures": "unsupported"},
+  "sources": [],
+  "limitations": ["Поддержка этого автомобиля не проверена на реальном адаптере.", "ELM327 может не иметь доступа к фирменным блокам вне стандарта OBD-II."]
+}

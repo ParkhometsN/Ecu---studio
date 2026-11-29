@@ -1,0 +1,16 @@
+{
+  "id":"nissan/almera-g15/2018/k4m",
+  "make":"Nissan",
+  "model":"Almera G15",
+  "generation":"G15",
+  "years":[2018],
+  "engine":{"code":"K4M","displacementLiters":1.6,"fuel":"petrol"},
+  "market":"ru",
+  "protocols":[{"name":"ISO 15765-4 CAN","verifiedOnVehicle":false}],
+  "ecuDefinitions":[],
+  "supportedParameters":[],
+  "diagnosticCommands":[],
+  "sources":[],
+  "compatibility":{"genericObd2":"planned","manufacturerSpecific":"unverified","srs":"unverified","abs":"unverified"},
+  "limitations":["Profile metadata only; no unverified commands or ECU definitions are included."]
+}
