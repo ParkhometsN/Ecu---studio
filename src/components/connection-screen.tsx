@@ -92,19 +92,18 @@ export function ConnectionScreen({
     }
   };
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-8 text-foreground">
-      <Card className="w-full max-w-lg">
+    <main className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
+      <Card className="w-full max-w-xl">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-muted">
-            <Plug className="size-8 text-primary" />
+          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl bg-muted">
+            <Plug className="size-6 text-primary" />
           </div>
           <CardTitle className="text-2xl">Подключите автомобиль</CardTitle>
-          <CardDescription className="mt-2">OBD-II · USB</CardDescription>
+          <CardDescription className="mt-1">OBD-II · USB</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <p className="text-center leading-relaxed text-muted-foreground">
-            Подключите диагностический адаптер к OBD2 и компьютеру. Включите
-            зажигание, затем выберите USB-порт.
+        <CardContent className="space-y-4">
+          <p className="text-center text-sm leading-relaxed text-muted-foreground">
+            Подключите адаптер к OBD2 и компьютеру, затем выберите USB-порт.
           </p>
           <Badge variant="outline" className="mx-auto flex w-fit">
             ELM327 USB · CH340 / PIC18F25K80
@@ -116,62 +115,65 @@ export function ConnectionScreen({
               <AlertDescription>{problem || error}</AlertDescription>
             </Alert>
           )}
-          <div className="space-y-3">
-            <Label htmlFor="obd-port">USB-порт</Label>
-            <div className="flex gap-2">
+          <div className="grid gap-4 sm:grid-cols-[1fr_150px]">
+            <div className="space-y-3">
+              <Label htmlFor="obd-port">USB-порт</Label>
+              <div className="flex gap-2">
+                <Select
+                  value={port || null}
+                  onValueChange={(v) => setPort(v ?? "")}
+                  disabled={connecting || loading || busy}
+                >
+                  <SelectTrigger id="obd-port" className="w-full min-w-0">
+                    <SelectValue
+                      placeholder={
+                        loading ? "Поиск устройств…" : "Выберите порт"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ports.map((p) => (
+                      <SelectItem value={p.path} key={p.path}>
+                        {p.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Обновить USB-порты"
+                  disabled={loading || connecting || busy}
+                  onClick={refresh}
+                >
+                  <RefreshCw className={loading ? "animate-spin" : ""} />
+                </Button>
+              </div>
+              {!ports.length && !loading && (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  USB-порты не найдены. Проверьте подключение и обновите список.
+                </p>
+              )}
+            </div>
+            <div className="space-y-3">
+              <Label htmlFor="obd-baud">Скорость адаптера</Label>
               <Select
-                value={port || null}
-                onValueChange={(v) => setPort(v ?? "")}
-                disabled={connecting || loading || busy}
+                value={baud}
+                onValueChange={(v) => v && setBaud(v)}
+                disabled={connecting || busy}
               >
-                <SelectTrigger id="obd-port" className="w-full min-w-0">
-                  <SelectValue
-                    placeholder={loading ? "Поиск устройств…" : "Выберите порт"}
-                  />
+                <SelectTrigger id="obd-baud" className="w-full">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ports.map((p) => (
-                    <SelectItem value={p.path} key={p.path}>
-                      {p.label}
+                  {["38400", "115200", "9600"].map((b) => (
+                    <SelectItem key={b} value={b}>
+                      {b} бод
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Обновить USB-порты"
-                disabled={loading || connecting || busy}
-                onClick={refresh}
-              >
-                <RefreshCw className={loading ? "animate-spin" : ""} />
-              </Button>
             </div>
-            {!ports.length && !loading && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                USB-порты не найдены. Подключите адаптер и обновите список. Если
-                он не появился, проверьте кабель и драйвер CH340.
-              </p>
-            )}
-          </div>
-          <div className="space-y-3">
-            <Label htmlFor="obd-baud">Скорость адаптера</Label>
-            <Select
-              value={baud}
-              onValueChange={(v) => v && setBaud(v)}
-              disabled={connecting || busy}
-            >
-              <SelectTrigger id="obd-baud" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {["38400", "115200", "9600"].map((b) => (
-                  <SelectItem key={b} value={b}>
-                    {b} бод
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
           <div className="space-y-3 rounded-2xl border border-border bg-muted/40 p-4">
             <p className="font-medium">Включите зажигание</p>

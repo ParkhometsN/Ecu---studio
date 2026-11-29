@@ -38,7 +38,7 @@ npm run tauri -- build --bundles app
 После клонирования `git init` и повторный `remote add` не нужны. Для следующих изменений:
 
 ```sh
-git switch -c codex/describe-change
+git checkout -b codex/describe-change
 # внесите и проверьте изменения
 git add src docs README.md package.json package-lock.json
 git diff --cached
