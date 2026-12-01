@@ -93,6 +93,7 @@ export function EcuReadout({ ecu }: { ecu: EcuReading }) {
         {[
           { title: "Подтверждённые коды", mode: "03", codes: ecu.stored },
           { title: "Ожидающие подтверждения", mode: "07", codes: ecu.pending },
+          { title: "Постоянные коды", mode: "0A", codes: ecu.permanent },
         ].map((group) => (
           <Card key={group.mode}>
             <CardHeader>

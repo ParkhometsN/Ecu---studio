@@ -1,3 +1,4 @@
+import { EngineMonitor } from "./engine-monitor";
 import { BrandLogo } from "./brand-logo";
 import { AppSidebar } from "./app-sidebar";
 import { SiteHeader } from "./site-header";
@@ -201,7 +202,7 @@ export function ConnectionScreen({
               role="status"
               className="text-center text-xs text-muted-foreground"
             >
-              Ожидаем ответ автомобиля. Это может занять до двух минут.
+              Ожидаем ответ автомобиля. Это может занять до трёх минут.
             </p>
           )}
           <p className="text-center text-xs leading-relaxed text-muted-foreground">
@@ -239,6 +240,7 @@ export function VehicleWorkspace({
 }) {
   const [reading, setReading] = useState(initialReading);
   const [refreshing, setRefreshing] = useState(false);
+  const [monitorBusy, setMonitorBusy] = useState(false);
   const [refreshError, setRefreshError] = useState("");
   const [profile, setProfile] = useState<VehicleProfile | null>(() =>
     savedProfile(reading.vin),
@@ -272,6 +274,7 @@ export function VehicleWorkspace({
     }
   };
   const refresh = async () => {
+    if (monitorBusy || refreshing) return;
     setRefreshing(true);
     setRefreshError("");
     try {
@@ -334,7 +337,7 @@ export function VehicleWorkspace({
         onNavigate={navigate}
         onExit={onExit}
         onScan={refresh}
-        busy={refreshing}
+        busy={refreshing || monitorBusy}
         groups={[
           {
             name: "Диагностика",
@@ -420,7 +423,7 @@ export function VehicleWorkspace({
                 <Button
                   variant="outline"
                   onClick={refresh}
-                  disabled={refreshing}
+                  disabled={refreshing || monitorBusy}
                 >
                   <RefreshCw className={refreshing ? "animate-spin" : ""} />
                   {refreshing ? "Чтение…" : "Обновить показания"}
@@ -428,7 +431,7 @@ export function VehicleWorkspace({
                 <Button
                   variant="outline"
                   onClick={exportReading}
-                  disabled={refreshing}
+                  disabled={refreshing || monitorBusy}
                 >
                   Экспортировать снимок JSON
                 </Button>
@@ -504,6 +507,7 @@ export function VehicleWorkspace({
                   className="h-auto w-full justify-between py-4"
                   variant={selected === id ? "secondary" : "outline"}
                   key={id}
+                  disabled={monitorBusy || refreshing}
                   onClick={() => setSelected(id)}
                 >
                   <span className="flex items-center gap-3">
@@ -530,6 +534,13 @@ export function VehicleWorkspace({
               Читаем автомобиль. Пока отображается предыдущий снимок.
             </p>
           )}
+          <Card>
+            <CardHeader><CardTitle>Питание автомобиля</CardTitle><CardDescription>Напряжение на входе ELM327 · AT RV</CardDescription></CardHeader>
+            <CardContent><p className="text-4xl tabular-nums">{reading.adapter_voltage === null ? "—" : reading.adapter_voltage.toLocaleString("ru-RU", { maximumFractionDigits: 1 })} <span className="text-lg text-muted-foreground">В</span></p>
+              <p className="mt-3 text-sm text-muted-foreground">{reading.adapter_voltage === null ? "Адаптер не вернул корректное измерение. " : ""}Это измерение адаптера, а не процент заряда или проверка ёмкости аккумулятора. Точность зависит от адаптера; при сомнениях сверьте мультиметром. Время снимка указано выше.</p>
+            </CardContent>
+          </Card>
+          {selected && <EngineMonitor key={selected} reading={reading} address={selected} disabled={refreshing} onBusy={setMonitorBusy} />}
           <div id="vehicle-parameters" className="scroll-mt-6">
             {currentEcu ? (
               <EcuReadout ecu={currentEcu} />
@@ -549,7 +560,7 @@ export function VehicleWorkspace({
             </AlertDescription>
           </Alert>
           <p className="text-xs text-muted-foreground">
-            ECU Studio · 0.3.1 · реальные данные не смешиваются с демо
+            ECU Studio · 0.3.2 · реальные данные не смешиваются с демо
           </p>
         </div>
       </SidebarInset>

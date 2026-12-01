@@ -6,9 +6,14 @@ export type EcuReading = {
   coolant: number | null;
   voltage: number | null;
   odometer: number | null;
+  load: number | null;
+  intake: number | null;
+  throttle: number | null;
+  airflow: number | null;
   mil: boolean | null;
   stored: string[] | null;
   pending: string[] | null;
+  permanent: string[] | null;
   warnings: string[];
 };
 export type VehicleReading = {
@@ -16,6 +21,7 @@ export type VehicleReading = {
   port: string;
   baud: number;
   adapter: string;
+  adapter_voltage: number | null;
   protocol: string;
   vin: string | null;
   responders: string[];

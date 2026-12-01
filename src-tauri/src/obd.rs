@@ -6,11 +6,11 @@ static CONNECTION: Mutex<()> = Mutex::new(());
 #[derive(Serialize)]
 pub struct PortInfo { path: String, label: String }
 #[derive(Serialize)]
-pub struct VehicleReading { adapter:String, protocol:String, vin:Option<String>, responders:Vec<String>, warnings:Vec<String>, ecus:Vec<EcuReading> }
+pub struct VehicleReading { adapter:String, adapter_voltage:Option<f64>, protocol:String, vin:Option<String>, responders:Vec<String>, warnings:Vec<String>, ecus:Vec<EcuReading> }
 #[derive(Serialize, Debug)]
-pub struct EcuReading { address:String, rpm:Option<f64>, coolant:Option<f64>, voltage:Option<f64>, odometer:Option<f64>, mil:Option<bool>, stored:Option<Vec<String>>, pending:Option<Vec<String>>, warnings:Vec<String> }
+pub struct EcuReading { address:String, rpm:Option<f64>, coolant:Option<f64>, voltage:Option<f64>, odometer:Option<f64>, load:Option<f64>, intake:Option<f64>, throttle:Option<f64>, airflow:Option<f64>, mil:Option<bool>, stored:Option<Vec<String>>, pending:Option<Vec<String>>, permanent:Option<Vec<String>>, warnings:Vec<String> }
 fn allowed_command(command:&str)->bool {
- ["ATZ","ATI","ATE0","ATL0","ATS1","ATH1","ATSP0","ATCAF1","ATDPN","0100","0120","0140","0160","0180","01A0","0101","0105","010C","0142","01A6","0902","03","07"].contains(&command)
+ ["ATZ","ATI","ATRV","ATE0","ATL0","ATS1","ATH1","ATSP0","ATCAF1","ATDPN","0100","0120","0140","0160","0180","01A0","0101","0104","0105","010C","010F","0110","0111","0142","01A6","0902","03","07","0A"].contains(&command)
 }
 #[tauri::command]
 pub fn list_obd_ports() -> Result<Vec<PortInfo>,String> {
@@ -48,7 +48,7 @@ fn connect(port_name:String,baud:u32)->Result<VehicleReading,String>{
  let mut port=serialport::new(&port_name,baud).timeout(Duration::from_millis(200)).open().map_err(|e|format!("Не удалось открыть порт: {e}"))?;
  port.clear(serialport::ClearBuffer::All).map_err(|e|e.to_string())?;
  exchange(&mut *port,"ATZ",5)?;
- let adapter=exchange(&mut *port,"ATI",3)?.lines().map(str::trim).find(|l|l.contains("ELM327")).ok_or("Устройство не подтвердило ELM327. Проверьте порт и скорость.")?.to_string();
+ let adapter=exchange(&mut *port,"ATI",3)?.split(['\r','\n']).map(str::trim).find(|l|l.contains("ELM327")).ok_or("Устройство не подтвердило ELM327. Проверьте порт и скорость.")?.to_string();
  for cmd in ["ATE0","ATL0","ATS1","ATH1","ATSP0","ATCAF1"] {if !exchange(&mut *port,cmd,3)?.contains("OK"){return Err(format!("Адаптер не поддержал настройку {cmd}"))}}
  let discovery=exchange(&mut *port,"0100",15)?;
  let protocol_raw=exchange(&mut *port,"ATDPN",3)?;
@@ -59,10 +59,15 @@ fn connect(port_name:String,baud:u32)->Result<VehicleReading,String>{
  let mut warnings=vec!["Обнаружены только блоки, ответившие на стандартный OBD-запрос. ABS, SRS и BCM требуют отдельных профилей.".into()];
  let vin=read_vin(&exchange(&mut *port,"0902",10)?);
  if vin.is_none(){warnings.push("VIN не подтверждён: ответ отсутствует, неполный или VIN разных блоков расходятся. Модель не определена.".into())}
+ let adapter_voltage=read_voltage(&exchange(&mut *port,"ATRV",3)?);
  let ecus=read_samples(&discovery, |command|exchange(&mut *port,command,5))?;
- Ok(VehicleReading{adapter,protocol,vin,responders,warnings,ecus})
+ Ok(VehicleReading{adapter,adapter_voltage,protocol,vin,responders,warnings,ecus})
 }
 
+fn read_voltage(raw:&str)->Option<f64>{
+ let values:Vec<_>=raw.split(['\r','\n']).filter_map(|line|line.trim().strip_suffix('V').and_then(|v|v.trim().parse::<f64>().ok()).filter(|v|v.is_finite() && (0.0..=30.0).contains(v))).collect();
+ if values.len()==1{Some(values[0])}else{None}
+}
 // SAE J1979 supported-PID bitmap. The most significant bit is base + 1.
 fn supports(masks:&BTreeMap<u8,u32>,pid:u8)->bool {
  if pid==0{return false} let base=((pid-1)/32)*32;
@@ -73,7 +78,9 @@ fn pid_data(payload:&[u8],pid:u8,len:usize)->Option<&[u8]> {
 }
 fn parameter(payload:&[u8],pid:u8)->Option<f64>{
  match pid {
- 0x05=>Some(f64::from(pid_data(payload,pid,1)?[0])-40.0),
+ 0x05|0x0f=>Some(f64::from(pid_data(payload,pid,1)?[0])-40.0),
+ 0x04|0x11=>Some(f64::from(pid_data(payload,pid,1)?[0])*100.0/255.0),
+ 0x10=>{let d=pid_data(payload,pid,2)?;Some(f64::from(u16::from_be_bytes([d[0],d[1]]))/100.0)},
  0x0c|0x42=>{let d=pid_data(payload,pid,2)?;Some(f64::from(u16::from_be_bytes([d[0],d[1]]))/if pid==0x0c{4.0}else{1000.0})},
  0xa6=>{let d=pid_data(payload,pid,4)?;Some(f64::from(u32::from_be_bytes(d.try_into().ok()?))/10.0)},
  _=>None }
@@ -100,20 +107,20 @@ fn read_samples(discovery:&str,mut query:impl FnMut(&str)->Result<String,String>
   let page=query(&format!("01{base:02X}"))?;
   for (id,p) in payloads(&page){if eligible.contains(&id){if let Some(d)=pid_data(&p,base,4){capabilities.get_mut(&id).unwrap().insert(base,u32::from_be_bytes(d.try_into().unwrap()));}}}
  }
- let mut result:BTreeMap<_,_>=capabilities.keys().map(|id|(id.clone(),EcuReading{address:id.clone(),rpm:None,coolant:None,voltage:None,odometer:None,mil:None,stored:None,pending:None,warnings:vec![]})).collect();
- for pid in [0x01u8,0x05,0x0c,0x42,0xa6] {
+ let mut result:BTreeMap<_,_>=capabilities.keys().map(|id|(id.clone(),EcuReading{address:id.clone(),rpm:None,coolant:None,voltage:None,odometer:None,load:None,intake:None,throttle:None,airflow:None,mil:None,stored:None,pending:None,permanent:None,warnings:vec![]})).collect();
+ for pid in [0x01u8,0x04,0x05,0x0c,0x0f,0x10,0x11,0x42,0xa6] {
   if !capabilities.values().any(|m|supports(m,pid)){continue}
   let responses=payloads(&query(&format!("01{pid:02X}"))?);
-  for (id,r) in &mut result {if !supports(&capabilities[id],pid){continue}
+  for (id,r) in &mut result {if !supports(&capabilities[id],pid){r.warnings.push(format!("Параметр {pid:02X}: поддержка не подтверждена картой PID этого блока"));continue}
    let value=responses.get(id).and_then(|p|parameter(p,pid));
-   match pid {0x01=>r.mil=responses.get(id).and_then(|p|pid_data(p,pid,4)).map(|d|d[0]&0x80!=0),0x05=>r.coolant=value,0x0c=>r.rpm=value,0x42=>r.voltage=value,0xa6=>r.odometer=value,_=>{}}
+   match pid {0x01=>r.mil=responses.get(id).and_then(|p|pid_data(p,pid,4)).map(|d|d[0]&0x80!=0),0x04=>r.load=value,0x0f=>r.intake=value,0x10=>r.airflow=value,0x11=>r.throttle=value,0x05=>r.coolant=value,0x0c=>r.rpm=value,0x42=>r.voltage=value,0xa6=>r.odometer=value,_=>{}}
    if (pid==1 && r.mil.is_none()) || (pid!=1 && value.is_none()){r.warnings.push(format!("Параметр {pid:02X}: нет корректного ответа"));}
   }
  }
- for service in [3u8,7]{let responses=payloads(&query(&format!("{service:02X}"))?);
+ for service in [3u8,7,10]{let responses=payloads(&query(&format!("{service:02X}"))?);
   for (id,r) in &mut result {let codes=responses.get(id).and_then(|p|dtcs(p,service));
    if codes.is_none(){r.warnings.push(format!("DTC mode {service:02X}: не получены. Это не означает отсутствие ошибок."));}
-   if service==3{r.stored=codes}else{r.pending=codes}
+   if service==3{r.stored=codes}else if service==7{r.pending=codes}else{r.permanent=codes}
   }
  }
  Ok(result.into_values().collect())
@@ -148,6 +155,18 @@ mod reading_tests {
   assert_eq!(parameter(&[0x41,5,127],0x0c),None);
   assert_eq!(parameter(&[0x41,0xa6,0,0],0xa6),None);
  }
+ #[test]fn engine_parameters_decode_and_reject_truncation(){
+  assert_eq!(parameter(&[0x41,0x04,255],0x04),Some(100.0));
+  assert_eq!(parameter(&[0x41,0x11,0],0x11),Some(0.0));
+  assert_eq!(parameter(&[0x41,0x0f,60],0x0f),Some(20.0));
+  assert_eq!(parameter(&[0x41,0x10,1,244],0x10),Some(5.0));
+  assert_eq!(parameter(&[0x41,0x10,1],0x10),None);
+ }
+ #[test]fn adapter_voltage_is_not_ecu_voltage(){
+  assert_eq!(read_voltage("ATRV\r12.6V\r"),Some(12.6));
+  for raw in ["?", "NO DATA", "NaNV", "infV", "-1V", "31V", "12.6V\r13.0V"] {assert_eq!(read_voltage(raw),None);}
+  assert_eq!(dtcs(&[0x4a,1,4,0x20],10),Some(vec!["P0420".into()]));
+ }
  #[test]fn no_write_commands(){for c in ["04","2EF190","1101","2701","3101","ATSH7E0","01A6\r04"]{assert!(!allowed_command(c))}assert!(allowed_command("01A6"));}
  #[test]fn dtc_count_and_categories(){
   assert_eq!(dtcs(&[0x43,2,3,1,4,0x20],3),Some(vec!["P0301".into(),"P0420".into()]));
@@ -160,13 +179,13 @@ mod reading_tests {
  #[test]fn supported_parameters_only_and_ecu_isolation(){
   let mut requests=Vec::new();
   let r=read_samples("7E8 06 41 00 80 10 00 00\r7E9 06 41 00 00 00 00 00",|cmd|{requests.push(cmd.to_string());Ok(match cmd{
-   "0101"=>"7E8 06 41 01 80 00 00 00", "010C"=>"7E8 04 41 0C 1A F8", "03"=>"7E8 06 43 02 03 01 04 20\r7E9 02 43 00", "07"=>"7E8 02 47 00", _=>panic!("Unexpected query {cmd}")}.into())}).unwrap();
-  assert_eq!(requests,vec!["0101","010C","03","07"]);assert_eq!(r[0].rpm,Some(1726.0));assert_eq!(r[0].mil,Some(true));assert_eq!(r[0].stored.as_ref().unwrap().len(),2);
+   "0101"=>"7E8 06 41 01 80 00 00 00", "010C"=>"7E8 04 41 0C 1A F8", "03"=>"7E8 06 43 02 03 01 04 20\r7E9 02 43 00", "07"=>"7E8 02 47 00", "0A"=>"7E8 02 4A 00", _=>panic!("Unexpected query {cmd}")}.into())}).unwrap();
+  assert_eq!(requests,vec!["0101","010C","03","07","0A"]);assert_eq!(r[0].rpm,Some(1726.0));assert_eq!(r[0].mil,Some(true));assert_eq!(r[0].stored.as_ref().unwrap().len(),2);
   assert_eq!(r[1].rpm,None);assert_eq!(r[1].stored,Some(vec![]));assert_eq!(r[1].pending,None);assert!(!r[1].warnings.is_empty());
  }
  #[test]fn odometer_requires_full_supported_pid_chain(){
   let r=read_samples("7E8 06 41 00 00 00 00 01",|cmd|Ok(match cmd{
-   "0120"=>"7E8 06 41 20 00 00 00 01", "0140"=>"7E8 06 41 40 00 00 00 01", "0160"=>"7E8 06 41 60 00 00 00 01", "0180"=>"7E8 06 41 80 00 00 00 01", "01A0"=>"7E8 06 41 A0 04 00 00 00", "01A6"=>"7E8 06 41 A6 00 12 D6 87", "03"|"07"=>"NO DATA", _=>panic!("Unexpected query {cmd}")}.into())).unwrap();
+   "0120"=>"7E8 06 41 20 00 00 00 01", "0140"=>"7E8 06 41 40 00 00 00 01", "0160"=>"7E8 06 41 60 00 00 00 01", "0180"=>"7E8 06 41 80 00 00 00 01", "01A0"=>"7E8 06 41 A0 04 00 00 00", "01A6"=>"7E8 06 41 A6 00 12 D6 87", "03"|"07"|"0A"=>"NO DATA", _=>panic!("Unexpected query {cmd}")}.into())).unwrap();
   assert_eq!(r[0].odometer,Some(123456.7));assert_eq!(r[0].stored,None);
  }
  #[test]fn timeout_aborts_instead_of_consuming_stale_response(){assert!(read_samples("7E8 06 41 00 00 00 00 00",|_|Err("timeout".into())).is_err());}

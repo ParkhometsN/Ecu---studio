@@ -1,6 +1,6 @@
 [package]
 name = "ecu-studio"
-version = "0.3.1"
+version = "0.3.2"
 description = "ECU Studio desktop diagnostics workspace"
 authors = ["ECU Studio"]
 edition = "2021"
